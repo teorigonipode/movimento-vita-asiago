@@ -86,7 +86,7 @@ La pipeline non effettua deploy (Vercel gestisce il deploy automaticamente).
 |-------|-------------|
 | `/` | Home |
 | `/chi-siamo` | Chi siamo |
-| `/come-possiamo-aiutarti | Servizi offerti |
+| `/come-possiamo-aiutarti` | Servizi offerti |
 | `/non-sei-sola` | Supporto per gravidanza difficile |
 | `/donazioni` | Sostienici |
 | `/volontari` | Diventa volontario |
