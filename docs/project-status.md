@@ -1,12 +1,11 @@
 # Project status — Centro Aiuto alla Vita Altopiano dei Sette Comuni
 
-Updated: 2026-11-24
+Updated: 2026-11-30
 
 ## Repository
 
 - Repository: `teorigonipode/movimento-vita-asiago`
 - Branch: `main`
-- Expected current HEAD at start of this pass: `30e5721b1c88e472478ea2f6bd9a4541083b38ee`
 - Production hosting: Vercel
 - Temporary production URL: `https://movimento-vita-asiago.vercel.app`
 
@@ -16,15 +15,13 @@ Updated: 2026-11-24
 GitHub → Vercel → future custom domain
 ```
 
-The runtime is a static React/Vite site. It has no Supabase, database, authentication, admin area, backend, serverless functions or Bolt runtime dependency. News and testimonials are versioned in the repository; contact actions use `tel:` and `mailto:` links.
+Static React/Vite site with post-build prerendering. No Supabase, database, authentication, admin area, backend, serverless functions, or Bolt runtime dependency. News and testimonials are versioned in the repository; contact actions use `tel:` and `mailto:` links.
 
 ## Current branding
 
 - Brand: **Centro Aiuto alla Vita – Altopiano dei Sette Comuni**
 - Official logo: `public/brand/logo-cav-mpv-altopiano.png`
-- The logo is used in the navbar, footer and Chi siamo page without distortion.
-- Favicon assets use only the green central symbol extracted from the supplied official raster logo.
-- Favicon files: `public/favicon.ico`, `public/favicon-16x16.png`, `public/favicon-32x32.png`, `public/favicon-192x192.png`, `public/favicon-512x512.png`, `public/apple-touch-icon.png`.
+- Favicon assets: `public/favicon.ico`, `public/favicon-16x16.png`, `public/favicon-32x32.png`, `public/favicon-192x192.png`, `public/favicon-512x512.png`, `public/apple-touch-icon.png`
 
 ## Official contact data
 
@@ -38,9 +35,7 @@ All runtime components read these values from `src/config/site.ts`.
 
 ## Routes
 
-Public routes:
-
-- `/`
+- `/` — Home
 - `/chi-siamo`
 - `/come-possiamo-aiutarti`
 - `/non-sei-sola`
@@ -51,54 +46,97 @@ Public routes:
 - `/contatti`
 - `/privacy-policy`
 - `/cookie-policy`
+- `*` — 404 catch-all (noindex)
 
-There are no `/admin` routes.
+## Full production readiness pass (2026-11-30)
 
-## Final QA pass (2026-11-24)
+### 404 page
+- Added `src/pages/NotFound.tsx` with branded 404 page, noindex, links to home and contacts.
+- Catch-all route `*` added in `App.tsx`.
 
-- Fixed "Parto in anonimato" resource label: was "Approfondisci sul sito MPV" (incorrect, link points to Ministero Salute), changed to "Informazioni ufficiali".
-- Resource cards on Home and Come Possiamo Aiutarti now use `flex flex-col` with `mt-auto` on CTA for aligned bottom links.
-- Privacy Policy: removed internal TODO/review notes ("base giuridica e tempi di conservazione devono essere verificati", "richiede validazione legale") from the public page. Kept only verified information.
-- Cookie Policy: corrected Vercel Analytics description — it is a first-party privacy-friendly system that does not use cookies to identify visitors. Removed incorrect claim about "cookie di analisi tramite Vercel Analytics". Clarified the site does not set application cookies.
-- Footer email link: added `min-w-0` to ensure proper `break-words` wrapping at all viewport sizes.
-- All external links verified: Parto in anonimato → Ministero Salute, Culle per la Vita → `/dove-sono/`, SOS Vita → `sosvita.it`, Progetto Gemma → `mpv.org/progettualita`. All use `rel="noopener noreferrer"`.
-- Favicon `index.html` links verified: `.ico`, 32x32 PNG, 16x16 PNG, apple-touch-icon. No duplicate `<link rel="icon">`.
+### Security headers
+- `vercel.json` now includes: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
+- Static asset cache headers: `max-age=31536000, immutable` for `/assets/*` and image/font files.
 
-## LEGAL REVIEW NEEDED
+### GitHub Actions CI
+- `.github/workflows/ci.yml` runs on push/PR to `main`: `npm ci`, `npm run typecheck`, `npm run lint`, `npm run build`.
+- No deploy step — Vercel handles deployment independently.
 
-The following items require professional legal validation before considering the site definitive:
+### Structured data (JSON-LD)
+- `index.html` includes two JSON-LD scripts:
+  - `NGO` type: name, description, url, logo, telephone, email, areaServed.
+  - `WebSite` type: name, url, inLanguage.
+- Visible to crawlers without JavaScript execution.
 
-- **Privacy Policy**: base giuridica (consenso vs. legittimo interesse), tempi di conservazione delle comunicazioni, eventuali trasferimenti dati, designazione di un DPO se applicabile. The public page currently omits these sections rather than publishing unverified claims.
-- **Cookie Policy**: confirm with legal counsel whether the Vercel Web Analytics description is sufficient for GDPR transparency, even though no cookies are used for user identification.
-- **5x1000 and donation**: any public financial data must be verified with the association before publication.
+### SEO prerendering
+- `scripts/prerender.mjs` generates static HTML for 10 public routes post-build.
+- Each prerendered file has route-specific: `<title>`, `<meta name="description">`, `<link rel="canonical">`, `og:title`, `og:description`, `og:url`, `twitter:title`, `twitter:description`.
+- Crawlers and social preview bots receive complete metadata in the initial HTML response.
+- No SSR or runtime server involved — pure static file generation.
+- Build script updated: `vite build && node scripts/prerender.mjs`.
+
+### Accessibility (WCAG 2.2 AA)
+- Skip-to-content link added in `Layout.tsx` (visible on focus).
+- `main` element has `id="main-content"` as skip link target.
+- Global `focus-visible` style with green outline ring.
+- All interactive elements have `focus:ring` classes.
+- All images have descriptive `alt` text.
+- All icons use `aria-hidden="true"`.
+- External links use `rel="noopener noreferrer"`.
+- Heading hierarchy: single H1 per page, h2 for sections.
+
+### Performance
+- Font preconnect links added to `index.html` (`fonts.googleapis.com`, `fonts.gstatic.com`).
+- `@import` for Google Fonts removed from CSS (replaced by preconnect + link in HTML).
+- Static asset caching: immutable for 1 year.
+- Bundle size: 249.45 KB JS (73.87 KB gzip), 19.97 KB CSS (4.70 KB gzip).
+
+### Dependency audit
+- Production vulnerabilities: **0** (`npm audit --omit=dev`).
+- Dev vulnerabilities: 15 (transitive deps of eslint/vite, do not affect production bundle).
+- No major version upgrades applied (would be invasive and out of scope).
+
+## Test results (2026-11-30)
+
+| Test | Result |
+|------|--------|
+| `npm run typecheck` | PASS |
+| `npm run lint` | PASS |
+| `npm run build` | PASS (prerendered 10 routes) |
 
 ## Content status
 
 - News array is empty until verified local news are supplied.
 - Testimonials array is empty; no testimonials are invented or copied.
-- Donation page does not show an IBAN, tax code, P.IVA or 5x1000 code until verified.
-- No local Culla per la Vita, SOS Vita, Progetto Gemma or other external resource is presented as locally managed.
+- Donation page does not show IBAN, tax code, P.IVA, or 5x1000 code until verified.
+- No external resource is presented as locally managed.
+
+## LEGAL REVIEW NEEDED
+
+- **Privacy Policy**: base giuridica, tempi di conservazione, eventuale DPO. Public page omits unverified sections.
+- **Cookie Policy**: confirm with legal counsel whether the Vercel Web Analytics description is sufficient for GDPR transparency.
+- **5x1000 and donation**: financial data must be verified before publication.
 
 ## Data still needed from the client
 
-- Exact civic address, if it should be published in addition to the Centro Giovanile location.
-- Verified IBAN.
-- CF/P.IVA and 5x1000 code.
-- RUNTS information, if it should be published.
-- Official Facebook and Instagram URLs.
-- Authorized local photographs.
+- Exact civic address (if different from Centro Giovanile).
+- Verified IBAN, CF/P.IVA, 5x1000 code.
+- RUNTS information.
+- Official Facebook/Instagram URLs.
+- Authorized photographs.
 - Real testimonials and first news/events.
 - Transparency documents.
 - Legal review of Privacy Policy and Cookie Policy.
 
 ## SEO and portability
 
-- `VITE_PUBLIC_SITE_URL` remains the canonical base URL.
-- `public/robots.txt` allows public indexing and points to the current sitemap.
+- `VITE_PUBLIC_SITE_URL` is the canonical base URL.
+- `public/robots.txt` allows indexing, points to sitemap.
 - `public/sitemap.xml` contains 8 public routes (no `/notizie/:slug` until real news exist).
-- OG image uses the official logo as temporary fallback; a custom 1200x630 social preview is a future improvement.
+- OG image uses official logo as temporary fallback; custom 1200x630 social preview is a future improvement.
+- Prerendered HTML ensures crawler-visible metadata without JS execution.
 - PORTABILITY CHECK: PASS — `npm install` and `npm run build` require no backend configuration.
 
 ## Legacy
 
-Supabase cleanup history is documented in `docs/legacy-supabase.md`. Backend criteria are in `docs/backend-roadmap.md`; domain steps are in `docs/domain-and-seo.md`.
+Supabase cleanup history: `docs/legacy-supabase.md`. Backend criteria: `docs/backend-roadmap.md`. Domain steps: `docs/domain-and-seo.md`.

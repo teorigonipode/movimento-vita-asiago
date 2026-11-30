@@ -1,18 +1,20 @@
-# Movimento per la Vita Asiago
+# Centro Aiuto alla Vita – Altopiano dei Sette Comuni
 
-Sito web della sede locale di Asiago del Movimento per la Vita Italiano.
+Sito web del Centro Aiuto alla Vita dell'Altopiano dei Sette Comuni (Movimento per la Vita Italiano).
 
 ## Panoramica
 
-Sito web informativo e di contatto per il Movimento per la Vita Asiago, un'associazione di volontariato che offre ascolto, accoglienza e aiuto concreto a chi si trova in difficoltà.
+Sito informativo e di contatto che offre ascolto, accoglienza e aiuto concreto a donne, mamme e famiglie in difficoltà.
 
-**Nessun backend richiesto nella versione corrente.**
+**Architettura statica: nessun backend, nessun database, nessuna autenticazione.**
 
 ## Tecnologie
 
 - **Frontend:** React 18 + TypeScript + Vite + Tailwind CSS
-- **Routing:** React Router DOM v7
-- **Analytics:** Vercel Analytics
+- **Routing:** React Router DOM v7 (SPA con Vercel rewrites)
+- **SEO:** Prerendering statico post-build + JSON-LD structured data
+- **Analytics:** Vercel Web Analytics (first-party, privacy-friendly)
+- **CI:** GitHub Actions (typecheck, lint, build)
 - **Deploy:** Vercel
 
 ## Setup locale
@@ -51,23 +53,32 @@ Il sito sarà disponibile su `http://localhost:5173`.
 
 | Variabile | Descrizione |
 |-----------|-------------|
-| `VITE_PUBLIC_SITE_URL` | URL pubblico del sito (per canonical, OG, sitemap). Attuale: `https://movimento-vita-asiago.vercel.app`, in futuro: dominio definitivo |
+| `VITE_PUBLIC_SITE_URL` | URL pubblico del sito (per canonical, OG, sitemap, prerendering). Attuale: `https://movimento-vita-asiago.vercel.app`, in futuro: dominio definitivo |
 
-## Build
+## Build e prerendering
 
 ```bash
 npm run build
 ```
 
+La build esegue due fasi:
+1. **Vite build** — compila l'app React in asset statici
+2. **Prerendering** — genera file HTML indipendenti per ogni route pubblica con metadata specifici (title, description, canonical, Open Graph)
+
+I file prerenderati si trovano in `dist/<route>/index.html`. I crawler e i bot di social media ricevono metadata completi senza eseguire JavaScript.
+
 La build viene deployata automaticamente su Vercel ad ogni push su `main`.
 
-## Deploy su Vercel
+## CI (GitHub Actions)
 
-1. Importa il repository su Vercel.
-2. Aggiungi la variabile ambiente `VITE_PUBLIC_SITE_URL`.
-3. Il deploy avviene automaticamente ad ogni push su `main`.
+La pipeline `.github/workflows/ci.yml` esegue automaticamente su push e pull request:
 
-Il file `vercel.json` è configurato con SPA rewrites per garantire il corretto routing di tutte le pagine, incluse le route profonde.
+- `npm ci`
+- `npm run typecheck`
+- `npm run lint`
+- `npm run build`
+
+La pipeline non effettua deploy (Vercel gestisce il deploy automaticamente).
 
 ## Route pubbliche
 
@@ -75,61 +86,63 @@ Il file `vercel.json` è configurato con SPA rewrites per garantire il corretto 
 |-------|-------------|
 | `/` | Home |
 | `/chi-siamo` | Chi siamo |
-| `/come-possiamo-aiutarti` | Servizi offerti |
-| `/donazioni` | Donazioni |
+| `/come-possiamo-aiutarti | Servizi offerti |
+| `/non-sei-sola` | Supporto per gravidanza difficile |
+| `/donazioni` | Sostienici |
 | `/volontari` | Diventa volontario |
 | `/notizie` | Notizie ed eventi |
 | `/notizie/:slug` | Dettaglio notizia |
 | `/contatti` | Contatti |
 | `/privacy-policy` | Privacy Policy |
 | `/cookie-policy` | Cookie Policy |
+| `*` | Pagina 404 |
 
-## Contatti
+## Configurazione
 
-I contatti sono gestiti esclusivamente tramite telefono e email. Non ci sono form web.
+### Dati di contatto
 
-I dati di contatto sono centralizzati in `src/config/site.ts`.
+Tutti i dati di contatto sono centralizzati in `src/config/site.ts` come singola source of truth.
 
-## Notizie
+### Notizie
 
 Le notizie sono statiche e versionate nel repository.
 
-### Struttura
-
 - `src/content/news.ts` — contenuto (array di notizie)
-- `src/services/news.ts` — service layer (punto di sostituzione futuro)
+- `src/services/news.ts` — service layer
 - `src/pages/Notizie.tsx` — elenco notizie pubblicate
 - `src/pages/NotiziaDetail.tsx` — dettaglio notizia
 
-### Come aggiungere una notizia
+Per aggiungere una notizia, aggiungi un oggetto all'array `newsPosts` con la struttura `NewsPost` e imposta `published: true`.
 
-1. Apri `src/content/news.ts`.
-2. Aggiungi un oggetto all'array `newsPosts` con la struttura `NewsPost`:
+### Sitemap e robots
 
-```typescript
-{
-  slug: 'slug-univoco',
-  title: 'Titolo della notizia',
-  excerpt: 'Breve riassunto (opzionale)',
-  content: 'Contenuto della notizia. Usa \\n per separare i paragrafi.',
-  category: 'notizia', // oppure 'evento' o 'comunicazione'
-  eventDate: '2026-01-15', // opzionale, formato ISO
-  coverImage: 'https://...', // opzionale
-  publishedAt: '2026-01-10',
-  published: true,
-}
+- `public/sitemap.xml` — route pubbliche (aggiornare quando si aggiungono news pubblicate)
+- `public/robots.txt` — permette l'indicizzazione e punta alla sitemap
+
+## Security headers
+
+Il file `vercel.json` configura security headers per tutte le route:
+
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: SAMEORIGIN`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+
+Asset statici hanno cache `max-age=31536000, immutable`.
+
+## Script disponibili
+
+```bash
+npm run dev        # Server di sviluppo
+npm run build      # Build + prerendering
+npm run typecheck  # Controllo tipi TypeScript
+npm run lint       # Linting ESLint
+npm run preview    # Anteprima build locale
 ```
 
-3. Imposta `published: true` per renderla visibile pubblicamente.
-4. Commit e push. Il deploy avviene automaticamente.
+## Vercel Web Analytics
 
-### Architettura
-
-Oggi: `src/content/news.ts` → `src/services/news.ts` → UI
-
-Domani: backend/CMS → `src/services/news.ts` (stessa interfaccia) → UI
-
-Modificando solo il service layer, la UI non richiede cambiamenti.
+Il progetto utilizza Vercel Web Analytics per statistiche anonime e aggregate. Il componente `<Analytics />` è integrato in `src/main.tsx`. Il sistema è first-party e non utilizza cookie per identificare i visitatori.
 
 ## Documentazione
 
@@ -138,20 +151,6 @@ Modificando solo il service layer, la UI non richiede cambiamenti.
 - [Roadmap backend](docs/backend-roadmap.md)
 - [Dominio e SEO](docs/domain-and-seo.md)
 
-## Script disponibili
-
-```bash
-npm run dev        # Server di sviluppo
-npm run build      # Build di produzione
-npm run typecheck  # Controllo tipi TypeScript
-npm run lint       # Linting ESLint
-npm run preview    # Anteprima build locale
-```
-
-## Vercel Analytics
-
-Il progetto utilizza Vercel Analytics per il monitoraggio anonimo e aggregato delle visite. Il componente `<Analytics />` è integrato in `src/main.tsx`. Non richiede configurazione aggiuntiva.
-
 ## Licenza
 
-Progetto proprietario — Movimento per la Vita Asiago.
+Progetto proprietario — Centro Aiuto alla Vita – Altopiano dei Sette Comuni.
